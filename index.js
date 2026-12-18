@@ -16,6 +16,7 @@ const client = new Client({
 	intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
 });
 let stations;
+let localGovClient;
 
 // 起動時の処理
 client.on('clientReady', async () => {
@@ -44,8 +45,8 @@ client.on('interactionCreate', async (interaction) => {
 client.on('messageCreate', async (message) => {
 	if (message.author.bot) return;
 
-	if (await handleRandomMessage(message, stations)) return;
-	await handleQuizMessage(message, stations, lineList);
+	if (await handleRandomMessage(message, stations, localGovClient)) return;
+	await handleQuizMessage(message, stations, lineList, localGovClient);
 });
 
 client.on('error', (error) => {
@@ -92,7 +93,7 @@ async function startBot() {
 	if (!token) throw new Error('DISCORD_TOKEN environment variable is required.');
 
 	console.log('Initializing municipality data...');
-	const localGovClient = await createLocalGovClient({ data: municipalityDataset });
+	localGovClient = await createLocalGovClient({ data: municipalityDataset });
 	const municipalityEntries = await Promise.all(
 		[...new Set(stationList.map(({ govId }) => govId))].map(async (govId) => {
 			const municipality = await localGovClient.getMunicipalityByCode(govId);

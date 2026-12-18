@@ -1,3 +1,5 @@
+import { filterStationsByLocation } from './locationFilter.js';
+
 function getHintType(content) {
 	if (/^hint: 所在地は.*です$/.test(content)) return 0;
 	if (/^hint: 通る路線の1つは.*です$/.test(content)) return 1;
@@ -39,11 +41,14 @@ async function getUsedHintTypes(message, questionMessage) {
 	return usedHintTypes;
 }
 
-export async function handleQuizMessage(message, stations, lineList) {
+export async function handleQuizMessage(message, stations, lineList, localGovClient) {
 	if (message.content.startsWith('!quiz')) {
-		const filters = message.content.split(' ').slice(1);
-		const candidates =
-			filters.length === 0 ? stations : stations.filter((station) => filters.includes(station.prefecture) || filters.includes(station.city));
+		const filters = message.content.trim().split(/\s+/).slice(1);
+		const candidates = await filterStationsByLocation(stations, filters, localGovClient);
+		if (candidates.length === 0) {
+			await message.reply('該当する駅がありません');
+			return true;
+		}
 		const random = Math.floor(Math.random() * candidates.length);
 		await message.reply(`## quiz: ${'`'}${candidates[random].id}${'`'}`);
 		return true;
